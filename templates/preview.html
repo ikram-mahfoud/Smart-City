@@ -1,0 +1,71 @@
+
+
+<!-- =================================== -->
+<!-- templates/preview.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <h1>Dataset Preview</h1>
+    
+    <div style="overflow-x: auto; margin: 2rem 0;">
+        <table>
+            <thead>
+                <tr>
+                    {% for col in columns %}
+                    <th>{{ col }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in data %}
+                <tr>
+                    {% for col in columns %}
+                    <td>{{ row[col] }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    <button id="trainBtn" style="margin-top: 2rem;">Click to Train | Test</button>
+    
+    <div id="trainingStatus" style="display: none; text-align: center; margin-top: 2rem;">
+        <div class="logo-animation">
+            <div class="logo-circle"></div>
+        </div>
+        <p>🚀 Training in progress...</p>
+    </div>
+</div>
+
+<script>
+document.getElementById('trainBtn').addEventListener('click', function() {
+    document.getElementById('trainingStatus').style.display = 'block';
+    this.disabled = true;
+    
+    fetch('/train', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('Training completed successfully!');
+            window.location.href = '/prediction';
+        } else {
+            alert('Error: ' + data.error);
+            document.getElementById('trainingStatus').style.display = 'none';
+            this.disabled = false;
+        }
+    })
+    .catch(error => {
+        alert('Error: ' + error);
+        document.getElementById('trainingStatus').style.display = 'none';
+        this.disabled = false;
+    });
+});
+</script>
+{% endblock %}

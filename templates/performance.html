@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <h1>📊 Model Performance Analysis</h1>
+    <p style="text-align: center; opacity: 0.8; margin-bottom: 2rem;">
+        Comprehensive comparison of all trained machine learning models
+    </p>
+    
+    {% if results %}
+    <div style="margin-top: 2rem;">
+        {% set sorted_results = results.items()|sort(attribute='1.r2_score', reverse=True) %}
+        
+        {% for model_name, metrics in sorted_results %}
+        <div style="background: {% if loop.index == 1 %}linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(255, 165, 0, 0.2))
+                    {% else %}rgba(0, 212, 255, 0.1){% endif %}; 
+                    padding: 2rem; border-radius: 15px; margin-bottom: 1.5rem; 
+                    border: {% if loop.index == 1 %}3px solid gold{% else %}1px solid rgba(0, 212, 255, 0.3){% endif %};
+                    transition: all 0.3s;">
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem;">
+                <h2 style="color: #00d4ff; margin: 0;">
+                    {% if loop.index == 1 %}🏆 
+                    {% elif loop.index == 2 %}🥈 
+                    {% elif loop.index == 3 %}🥉 
+                    {% endif %}
+                    {{ model_name }}
+                </h2>
+                <div style="display: flex; gap: 1rem; align-items: center;">
+                    <span style="background: {% if loop.index == 1 %}linear-gradient(135deg, gold, orange)
+                                {% elif loop.index == 2 %}linear-gradient(135deg, silver, gray)
+                                {% elif loop.index == 3 %}linear-gradient(135deg, #CD7F32, #8B4513)
+                                {% else %}rgba(0, 212, 255, 0.3){% endif %}; 
+                                padding: 0.5rem 1rem; border-radius: 20px; font-weight: bold; color: white;">
+                        Rank #{{ loop.index }}
+                    </span>
+                    {% if metrics.r2_score > 0.95 %}
+                    <span style="font-size: 1.5rem;">⭐⭐⭐⭐⭐</span>
+                    {% elif metrics.r2_score > 0.90 %}
+                    <span style="font-size: 1.5rem;">⭐⭐⭐⭐</span>
+                    {% elif metrics.r2_score > 0.85 %}
+                    <span style="font-size: 1.5rem;">⭐⭐⭐</span>
+                    {% elif metrics.r2_score > 0.75 %}
+                    <span style="font-size: 1.5rem;">⭐⭐</span>
+                    {% else %}
+                    <span style="font-size: 1.5rem;">⭐</span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="grid">
+                <div style="text-align: center;">
+                    <p style="color: #00d4ff; margin-bottom: 0.5rem; font-weight: 600;">R² Score</p>
+                    <p style="font-size: 1.8rem; font-weight: bold; margin-bottom: 0.5rem;">
+                        {{ "%.4f"|format(metrics.r2_score) }}
+                    </p>
+                    <div style="width: 100%; background: rgba(255,255,255,0.1); height: 8px; border-radius: 10px; margin-top: 0.5rem;">
+                        <div style="width: {{ (metrics.r2_score * 100)|round }}%; 
+                                    background: linear-gradient(90deg, #00d4ff, #7b2ff7); 
+                                    height: 100%; border-radius: 10px; transition: width 1s;"></div>
+                    </div>
+                    <p style="font-size: 0.85rem; opacity: 0.7; margin-top: 0.3rem;">
+                        {{ (metrics.r2_score * 100)|round }}% accuracy
+                    </p>
+                </div>
+                
+                <div style="text-align: center;">
+                    <p style="color: #00d4ff; margin-bottom: 0.5rem; font-weight: 600;">MSE</p>
+                    <p style="font-size: 1.8rem; font-weight: bold;">{{ "%.2f"|format(metrics.mse) }}</p>
+                    <p style="font-size: 0.85rem; opacity: 0.7; margin-top: 0.3rem;">Mean Squared Error</p>
+                </div>
+                
+                <div style="text-align: center;">
+                    <p style="color: #00d4ff; margin-bottom: 0.5rem; font-weight: 600;">MAE</p>
+                    <p style="font-size: 1.8rem; font-weight: bold;">{{ "%.2f"|format(metrics.mae) }}</p>
+                    <p style="font-size: 0.85rem; opacity: 0.7; margin-top: 0.3rem;">Mean Absolute Error</p>
+                </div>
+                
+                <div style="text-align: center;">
+                    <p style="color: #00d4ff; margin-bottom: 0.5rem; font-weight: 600;">RMSE</p>
+                    <p style="font-size: 1.8rem; font-weight: bold;">{{ "%.2f"|format(metrics.rmse) }}</p>
+                    <p style="font-size: 0.85rem; opacity: 0.7; margin-top: 0.3rem;">Root Mean Squared Error</p>
+                </div>
+            </div>
+            
+            {% if loop.index == 1 %}
+            <div style="margin-top: 1.5rem; padding: 1.5rem; 
+                        background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(255, 165, 0, 0.2)); 
+                        border-radius: 10px; text-align: center; border: 2px solid gold;">
+                <p style="margin: 0; color: gold; font-weight: bold; font-size: 1.1rem;">
+                    ✨ Best Performing Model - Recommended for Production ✨
+                </p>
+            </div>
+            {% endif %}
+            
+            <!-- Interpretation -->
+            <div style="margin-top: 1rem; padding: 1rem; background: rgba(123, 47, 247, 0.1); border-radius: 10px; border-left: 4px solid #7b2ff7;">
+                <h4 style="color: #7b2ff7; margin-bottom: 0.5rem;">📝 Interpretation:</h4>
+                <ul style="line-height: 1.8; opacity: 0.9; margin: 0.5rem 0 0 1.5rem;">
+                    {% if metrics.r2_score > 0.95 %}
+                    <li>Excellent predictive performance (R² &gt; 0.95)</li>
+                    <li>Very low prediction errors</li>
+                    <li>Highly recommended for production use</li>
+                    {% elif metrics.r2_score > 0.90 %}
+                    <li>Very good predictive performance (R² &gt; 0.90)</li>
+                    <li>Low prediction errors</li>
+                    <li>Suitable for production use</li>
+                    {% elif metrics.r2_score > 0.85 %}
+                    <li>Good predictive performance (R² &gt; 0.85)</li>
+                    <li>Moderate prediction errors</li>
+                    <li>Can be used with caution</li>
+                    {% else %}
+                    <li>Acceptable performance (R² &gt; {{ "%.2f"|format(metrics.r2_score) }})</li>
+                    <li>Consider model improvement</li>
+                    <li>May need more training data or hyperparameter tuning</li>
+                    {% endif %}
+                    <li>Average error: ±{{ "%.0f"|format(metrics.mae) }} vehicles</li>
+                </ul>
+            </div>
+        </div>
+        {% endfor %}
+        
+        <!-- Comparison Summary -->
+        <div style="margin-top: 2rem; padding: 2rem; background: rgba(0, 212, 255, 0.1); border-radius: 15px;">
+            <h3 style="color: #00d4ff; text-align: center; margin-bottom: 1.5rem;">📈 Performance Summary</h3>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 10px;">
+                    <div style="font-size: 2rem; margin-bottom: 0.5rem;">🎯</div>
+                    <p style="font-size: 0.9rem; opacity: 0.8;">Total Models</p>
+                    <p style="font-size: 1.5rem; font-weight: bold; color: #00d4ff;">{{ results|length }}</p>
+                </div>
+                
+                <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 10px;">
+                    <div style="font-size: 2rem; margin-bottom: 0.5rem;">🏆</div>
+                    <p style="font-size: 0.9rem; opacity: 0.8;">Best R² Score</p>
+                    <p style="font-size: 1.5rem; font-weight: bold; color: #00d4ff;">
+                        {{ "%.4f"|format(sorted_results[0][1].r2_score) }}
+                    </p>
+                </div>
+                
+                <div style="text-align: center; padding: 1rem; background: rgba(255,255,255,0.05); border-radius: 10px;">
+                    <div style="font-size: 2rem; margin-bottom: 0.5rem;">📉</div>
+                    <p style="font-size: 0.9rem; opacity: 0.8;">Lowest RMSE</p>
+                    <p style="font-size: 1.5rem; font-weight: bold; color: #00d4ff;">
+                        {{ "%.0f"|format(sorted_results|map(attribute='1.rmse')|min) }}
+                    </p>
+                </div>
+            </div>
+        </div>
+        
+    </div>
+    {% else %}
+    <div style="text-align: center; margin: 4rem 0;">
+        <div style="font-size: 5rem; margin-bottom: 1rem;">📊</div>
+        <p style="font-size: 1.2rem; opacity: 0.7; margin-bottom: 2rem;">
+            No model performance data available. Please train a model first.
+        </p>
+        <a href="{{ url_for('upload') }}" class="btn" style="max-width: 300px; margin: 0 auto;">
+            📤 Upload Dataset to Start Training
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

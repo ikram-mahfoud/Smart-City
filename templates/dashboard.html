@@ -1,0 +1,592 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .stat-card {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        padding: 1.5rem;
+        border-radius: 15px;
+        text-align: center;
+        transition: transform 0.3s, box-shadow 0.3s;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0, 212, 255, 0.3);
+        border: 1px solid rgba(0, 212, 255, 0.5);
+    }
+    
+    .stat-number {
+        font-size: 2.5rem;
+        font-weight: bold;
+        color: #00d4ff;
+        margin: 1rem 0;
+    }
+    
+    .stat-label {
+        font-size: 1rem;
+        opacity: 0.8;
+        margin-bottom: 0.5rem;
+    }
+    
+    .trend {
+        padding: 0.3rem 0.8rem;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        display: inline-block;
+        margin-top: 0.5rem;
+    }
+    
+    .trend.up { background: rgba(255, 0, 0, 0.2); color: #ff4444; }
+    .trend.down { background: rgba(0, 255, 0, 0.2); color: #44ff44; }
+    .trend.neutral { background: rgba(255, 255, 255, 0.2); }
+    
+    #map {
+        height: 500px;
+        border-radius: 15px;
+        margin: 2rem 0;
+    }
+    
+    .legend {
+        display: flex;
+        gap: 2rem;
+        justify-content: center;
+        margin-top: 1rem;
+        flex-wrap: wrap;
+    }
+    
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .dot {
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+    }
+    
+    .dot.high { background: #ff4444; }
+    .dot.medium { background: #ff9944; }
+    .dot.low { background: #44ff44; }
+    
+    .predictions-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-top: 2rem;
+    }
+    
+    .prediction-card {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 1.5rem;
+        border-radius: 15px;
+        transition: transform 0.3s;
+    }
+    
+    .prediction-card:hover {
+        transform: translateY(-3px);
+    }
+    
+    .prediction-time {
+        font-size: 1.3rem;
+        font-weight: bold;
+        color: #00d4ff;
+        margin-bottom: 0.5rem;
+    }
+    
+    .prediction-zone {
+        font-size: 1rem;
+        margin-bottom: 0.8rem;
+    }
+    
+    .prediction-level {
+        padding: 0.5rem 1rem;
+        border-radius: 20px;
+        display: inline-block;
+        font-weight: bold;
+        font-size: 0.9rem;
+    }
+    
+    .level-high { background: rgba(255, 0, 0, 0.3); color: #ff4444; }
+    .level-medium { background: rgba(255, 153, 0, 0.3); color: #ff9944; }
+    .level-low { background: rgba(0, 255, 0, 0.3); color: #44ff44; }
+    
+    .recommendations {
+        margin-top: 2rem;
+    }
+    
+    .recommendation-item {
+        background: rgba(255, 255, 255, 0.1);
+        padding: 1rem;
+        border-radius: 10px;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: start;
+        gap: 1rem;
+        transition: all 0.3s;
+    }
+    
+    .recommendation-item:hover {
+        background: rgba(255, 255, 255, 0.15);
+        transform: translateX(5px);
+    }
+    
+    .recommendation-icon {
+        font-size: 2rem;
+        min-width: 40px;
+    }
+    
+    .recommendation-content h4 {
+        color: #00d4ff;
+        margin-bottom: 0.3rem;
+    }
+    
+    .recommendation-content p {
+        opacity: 0.9;
+        margin-bottom: 0.3rem;
+    }
+    
+    .recommendation-savings {
+        color: #44ff44;
+        font-weight: bold;
+        font-size: 0.9rem;
+    }
+    
+    .loading-spinner {
+        display: inline-block;
+        width: 20px;
+        height: 20px;
+        border: 3px solid rgba(255,255,255,.3);
+        border-radius: 50%;
+        border-top-color: #00d4ff;
+        animation: spin 1s ease-in-out infinite;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Notification d'erreur -->
+    <div id="error-notification" style="display: none; position: fixed; top: 80px; right: 20px; 
+         background: linear-gradient(135deg, rgba(255, 0, 0, 0.95), rgba(200, 0, 0, 0.95)); 
+         color: white; padding: 1rem 2rem; border-radius: 15px; 
+         box-shadow: 0 8px 30px rgba(255,0,0,0.4); z-index: 9999;
+         backdrop-filter: blur(10px); border: 2px solid rgba(255, 0, 0, 0.5);
+         max-width: 400px; animation: slideIn 0.3s ease-out;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <span style="font-size: 1.5rem;">⚠️</span>
+            <p id="error-message" style="margin: 0; font-weight: 500;"></p>
+        </div>
+    </div>
+    
+    <!-- Notification de succès -->
+    <div id="success-notification" style="display: none; position: fixed; top: 80px; right: 20px; 
+         background: linear-gradient(135deg, rgba(0, 255, 0, 0.95), rgba(0, 200, 0, 0.95)); 
+         color: white; padding: 1rem 2rem; border-radius: 15px; 
+         box-shadow: 0 8px 30px rgba(0,255,0,0.4); z-index: 9999;
+         backdrop-filter: blur(10px); border: 2px solid rgba(0, 255, 0, 0.5);
+         max-width: 400px; animation: slideIn 0.3s ease-out;">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <span style="font-size: 1.5rem;">✅</span>
+            <p id="success-message" style="margin: 0; font-weight: 500;"></p>
+        </div>
+    </div>
+    
+    <h1 style="text-align: center; margin-bottom: 2rem;">🚦 Dashboard Trafic en Temps Réel</h1>
+    
+    <!-- Statistiques Globales -->
+    <div class="dashboard-grid" id="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">🚗 Trafic Actuel</div>
+            <div class="stat-number" id="current-traffic"><span class="loading-spinner"></span></div>
+            <div class="trend" id="trend-traffic">Chargement...</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-label">🔴 Zones Critiques</div>
+            <div class="stat-number" id="critical-zones"><span class="loading-spinner"></span></div>
+            <div class="trend" id="trend-zones">Chargement...</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-label">⏱️ Temps Moyen</div>
+            <div class="stat-number" id="avg-time"><span class="loading-spinner"></span></div>
+            <div class="trend" id="trend-time">Chargement...</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-label">✅ Fluidité</div>
+            <div class="stat-number" id="fluidity"><span class="loading-spinner"></span></div>
+            <div class="trend" id="trend-fluidity">Chargement...</div>
+        </div>
+    </div>
+    
+    <!-- Carte Interactive -->
+    <div class="card">
+        <h2 style="text-align: center;">🗺️ Carte du Trafic - Casablanca</h2>
+        <div id="map"></div>
+        
+        <div class="legend">
+            <div class="legend-item">
+                <div class="dot high"></div>
+                <span>Trafic Dense (&gt; 4000 véh.)</span>
+            </div>
+            <div class="legend-item">
+                <div class="dot medium"></div>
+                <span>Trafic Modéré (2000-4000 véh.)</span>
+            </div>
+            <div class="legend-item">
+                <div class="dot low"></div>
+                <span>Trafic Fluide (&lt; 2000 véh.)</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Graphiques d'Analyse -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 2rem; margin: 2rem 0;">
+        <div class="card">
+            <h3 style="text-align: center;">📈 Évolution 24h</h3>
+            <canvas id="timeline-chart"></canvas>
+        </div>
+        
+        <div class="card">
+            <h3 style="text-align: center;">🌡️ Impact Météo</h3>
+            <canvas id="weather-chart"></canvas>
+        </div>
+    </div>
+    
+    <!-- Prédictions Prochaines Heures -->
+    <div class="card">
+        <h2 style="text-align: center;">🔮 Prédictions des Prochaines Heures</h2>
+        <div class="predictions-container" id="predictions-container">
+            <div style="text-align: center; padding: 2rem;">
+                <div class="loading-spinner" style="width: 40px; height: 40px;"></div>
+                <p style="margin-top: 1rem;">Chargement des prédictions...</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recommandations IA -->
+    <div class="card">
+        <h2 style="text-align: center;">💡 Recommandations IA</h2>
+        <div class="recommendations" id="recommendations-container">
+            <div style="text-align: center; padding: 2rem;">
+                <div class="loading-spinner" style="width: 40px; height: 40px;"></div>
+                <p style="margin-top: 1rem;">Chargement des recommandations...</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+@keyframes slideIn {
+    from {
+        transform: translateX(400px);
+        opacity: 0;
+    }
+    to {
+        transform: translateX(0);
+        opacity: 1;
+    }
+}
+</style>
+
+<script>
+// ===== SYSTÈME DE NOTIFICATIONS =====
+function showError(message) {
+    const notification = document.getElementById('error-notification');
+    const messageEl = document.getElementById('error-message');
+    messageEl.textContent = message;
+    notification.style.display = 'block';
+    setTimeout(() => {
+        notification.style.display = 'none';
+    }, 5000);
+}
+
+function showSuccess(message) {
+    const notification = document.getElementById('success-notification');
+    const messageEl = document.getElementById('success-message');
+    messageEl.textContent = message;
+    notification.style.display = 'block';
+    setTimeout(() => {
+        notification.style.display = 'none';
+    }, 3000);
+}
+
+// ===== INITIALISATION CARTE =====
+var map = L.map('map').setView([33.5731, -7.5898], 12);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors'
+}).addTo(map);
+
+var markers = [];
+
+// ===== MISE À JOUR DONNÉES TRAFIC =====
+function updateTrafficData() {
+    fetch('/api/traffic/realtime')
+        .then(response => {
+            if (!response.ok) throw new Error('Network response was not ok');
+            return response.json();
+        })
+        .then(data => {
+            // Nettoyer les anciens marqueurs
+            markers.forEach(marker => map.removeLayer(marker));
+            markers = [];
+            
+            // Ajouter les nouveaux marqueurs
+            data.forEach(zone => {
+                var color = zone.level === 'high' ? '#ff4444' : 
+                           zone.level === 'medium' ? '#ff9944' : '#44ff44';
+                
+                var niveauLabel = zone.level === 'high' ? 'Dense' : 
+                                 zone.level === 'medium' ? 'Modéré' : 'Fluide';
+                
+                var icone = zone.level === 'high' ? '🔴' : 
+                           zone.level === 'medium' ? '🟠' : '🟢';
+                
+                var circle = L.circle([zone.lat, zone.lng], {
+                    color: color,
+                    fillColor: color,
+                    fillOpacity: 0.5,
+                    radius: 800,
+                    weight: 2
+                }).addTo(map);
+                
+                var popupContent = `
+                    <div style="min-width: 200px; font-family: Arial, sans-serif;">
+                        <h3 style="margin: 0 0 10px 0; color: #00d4ff; font-size: 16px; border-bottom: 2px solid #00d4ff; padding-bottom: 5px;">
+                            ${icone} ${zone.name || zone.zone || 'Zone Inconnue'}
+                        </h3>
+                        <div style="margin: 8px 0;">
+                            <strong>Volume:</strong> <span style="color: ${color}; font-weight: bold;">${zone.volume.toLocaleString()}</span> véhicules
+                        </div>
+                        <div style="margin: 8px 0;">
+                            <strong>Niveau:</strong> <span style="color: ${color}; font-weight: bold;">${niveauLabel}</span>
+                        </div>
+                        <div style="margin: 8px 0;">
+                            <strong>Vitesse moyenne:</strong> ${zone.avg_speed ? Math.round(zone.avg_speed) : 'N/A'} km/h
+                        </div>
+                        <div style="margin: 8px 0;">
+                            <strong>Météo:</strong> ${zone.weather || 'N/A'}
+                        </div>
+                        ${zone.incidents > 0 ? '<div style="margin: 8px 0; color: #ff4444;"><strong>⚠️ ' + zone.incidents + ' incident(s)</strong></div>' : ''}
+                        <div style="margin-top: 10px; padding-top: 8px; border-top: 1px solid #ddd; font-size: 11px; color: #666;">
+                            <small>Mis à jour: ${new Date(zone.timestamp).toLocaleTimeString('fr-FR')}</small>
+                        </div>
+                    </div>
+                `;
+                
+                circle.bindPopup(popupContent);
+                markers.push(circle);
+            });
+            
+            showSuccess('✅ Données de trafic mises à jour');
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showError('⚠️ Impossible de charger les données en temps réel. Utilisation des données en cache.');
+        });
+}
+
+// ===== MISE À JOUR STATISTIQUES =====
+function updateStats() {
+    fetch('/api/stats')
+        .then(response => {
+            if (!response.ok) throw new Error('Network response was not ok');
+            return response.json();
+        })
+        .then(data => {
+            document.getElementById('current-traffic').textContent = data.current_traffic.toLocaleString();
+            document.getElementById('critical-zones').textContent = data.critical_zones;
+            document.getElementById('avg-time').textContent = data.avg_time + ' min';
+            document.getElementById('fluidity').textContent = data.fluidity + '%';
+            
+            document.getElementById('trend-traffic').textContent = data.trend_traffic;
+            document.getElementById('trend-zones').textContent = data.trend_zones;
+            document.getElementById('trend-time').textContent = data.trend_time;
+            document.getElementById('trend-fluidity').textContent = data.trend_fluidity;
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showError('⚠️ Erreur de chargement des statistiques');
+        });
+}
+
+// ===== CHARGEMENT PRÉDICTIONS =====
+function loadPredictions() {
+    fetch('/api/traffic/predictions')
+        .then(response => {
+            if (!response.ok) throw new Error('Network response was not ok');
+            return response.json();
+        })
+        .then(data => {
+            const container = document.getElementById('predictions-container');
+            container.innerHTML = '';
+            
+            data.slice(0, 6).forEach(pred => {
+                const card = document.createElement('div');
+                card.className = 'prediction-card';
+                card.innerHTML = `
+                    <div class="prediction-time">${pred.time}</div>
+                    <div class="prediction-zone">${pred.zone}</div>
+                    <div class="prediction-level level-${pred.level}">
+                        ${pred.level === 'high' ? 'Trafic Dense' : 
+                          pred.level === 'medium' ? 'Trafic Modéré' : 'Trafic Fluide'}
+                    </div>
+                    <div style="margin-top: 0.8rem; font-size: 1.2rem;">
+                        <b>${pred.volume.toLocaleString()}</b> véhicules
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('predictions-container').innerHTML = 
+                '<p style="text-align: center; padding: 2rem; opacity: 0.7;">⚠️ Impossible de charger les prédictions</p>';
+        });
+}
+
+// ===== CHARGEMENT RECOMMANDATIONS =====
+function loadRecommendations() {
+    fetch('/api/traffic/recommendations')
+        .then(response => {
+            if (!response.ok) throw new Error('Network response was not ok');
+            return response.json();
+        })
+        .then(data => {
+            const container = document.getElementById('recommendations-container');
+            container.innerHTML = '';
+            
+            data.forEach(rec => {
+                const item = document.createElement('div');
+                item.className = 'recommendation-item';
+                item.innerHTML = `
+                    <div class="recommendation-icon">${rec.icon}</div>
+                    <div class="recommendation-content">
+                        <h4>${rec.title}</h4>
+                        <p>${rec.description}</p>
+                        <div class="recommendation-savings">💰 ${rec.savings}</div>
+                    </div>
+                `;
+                container.appendChild(item);
+            });
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById('recommendations-container').innerHTML = 
+                '<p style="text-align: center; padding: 2rem; opacity: 0.7;">⚠️ Impossible de charger les recommandations</p>';
+        });
+}
+
+// ===== GRAPHIQUES =====
+const ctx1 = document.getElementById('timeline-chart').getContext('2d');
+new Chart(ctx1, {
+    type: 'line',
+    data: {
+        labels: ['00h', '04h', '08h', '12h', '16h', '20h', '24h'],
+        datasets: [{
+            label: 'Trafic Prédit',
+            data: [1200, 800, 4500, 3800, 5200, 4100, 2300],
+            borderColor: '#00d4ff',
+            backgroundColor: 'rgba(0, 212, 255, 0.1)',
+            tension: 0.4,
+            fill: true
+        }, {
+            label: 'Trafic Réel',
+            data: [1100, 900, 4300, 3900, 5100, 4000, 2400],
+            borderColor: '#7b2ff7',
+            backgroundColor: 'rgba(123, 47, 247, 0.1)',
+            tension: 0.4,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { labels: { color: '#fff' } }
+        },
+        scales: {
+            y: { ticks: { color: '#fff' }, grid: { color: 'rgba(255,255,255,0.1)' } },
+            x: { ticks: { color: '#fff' }, grid: { color: 'rgba(255,255,255,0.1)' } }
+        }
+    }
+});
+
+const ctx2 = document.getElementById('weather-chart').getContext('2d');
+new Chart(ctx2, {
+    type: 'bar',
+    data: {
+        labels: ['Ensoleillé', 'Nuageux', 'Pluie', 'Brouillard'],
+        datasets: [{
+            label: 'Impact sur Trafic (%)',
+            data: [100, 85, 70, 60],
+            backgroundColor: [
+                'rgba(255, 193, 7, 0.6)',
+                'rgba(158, 158, 158, 0.6)',
+                'rgba(33, 150, 243, 0.6)',
+                'rgba(96, 125, 139, 0.6)'
+            ],
+            borderColor: [
+                'rgba(255, 193, 7, 1)',
+                'rgba(158, 158, 158, 1)',
+                'rgba(33, 150, 243, 1)',
+                'rgba(96, 125, 139, 1)'
+            ],
+            borderWidth: 2
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { labels: { color: '#fff' } }
+        },
+        scales: {
+            y: { 
+                beginAtZero: true,
+                max: 100,
+                ticks: { color: '#fff' }, 
+                grid: { color: 'rgba(255,255,255,0.1)' } 
+            },
+            x: { ticks: { color: '#fff' }, grid: { color: 'rgba(255,255,255,0.1)' } }
+        }
+    }
+});
+
+// ===== CHARGEMENT INITIAL =====
+updateTrafficData();
+updateStats();
+loadPredictions();
+loadRecommendations();
+
+// ===== RAFRAÎCHISSEMENT AUTOMATIQUE =====
+setInterval(() => {
+    updateTrafficData();
+    updateStats();
+}, 30000); // Toutes les 30 secondes
+
+setInterval(() => {
+    loadPredictions();
+    loadRecommendations();
+}, 300000); // Toutes les 5 minutes
+</script>
+{% endblock %}

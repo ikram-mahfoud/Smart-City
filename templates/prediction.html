@@ -1,0 +1,326 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+    /* Fix pour les dropdowns sur fond sombre */
+    select {
+        background: rgba(40, 40, 40, 0.9) !important;
+        color: #fff !important;
+    }
+    
+    select option {
+        background: rgba(30, 30, 30, 0.95) !important;
+        color: #fff !important;
+        padding: 0.5rem !important;
+    }
+    
+    select optgroup {
+        background: rgba(20, 20, 20, 0.95) !important;
+        color: #00d4ff !important;
+        font-weight: bold !important;
+    }
+    
+    /* Highlight de l'option sélectionnée */
+    select option:checked {
+        background: linear-gradient(135deg, #00d4ff, #7b2ff7) !important;
+        color: #fff !important;
+    }
+    
+    /* Hover effect */
+    select option:hover {
+        background: rgba(0, 212, 255, 0.3) !important;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>🔮 Traffic Prediction using Machine Learning</h1>
+    <p style="text-align: center; opacity: 0.8; margin-bottom: 2rem;">
+        Enter weather and time parameters to predict traffic volume
+    </p>
+    
+    <form method="POST">
+        <div class="grid">
+            <!-- Température -->
+            <div class="form-group">
+                <label for="temperature">🌡️ Temperature</label>
+                <input type="number" step="0.01" id="temperature" name="temperature" 
+                       placeholder="e.g., 293" required>
+                <small style="opacity: 0.6; display: block; margin-top: 0.3rem;">
+                    💡 In Kelvin (20°C = 293K, 25°C = 298K, 30°C = 303K)
+                </small>
+            </div>
+            
+            <!-- Pluie -->
+            <div class="form-group">
+                <label for="rain">🌧️ Rain</label>
+                <select id="rain" name="rain" required>
+                    <option value="0" selected>☀️ No Rain</option>
+                    <option value="0.5">🌦️ Light Rain (&lt; 2mm)</option>
+                    <option value="5">🌧️ Moderate Rain (2-10mm)</option>
+                    <option value="15">⛈️ Heavy Rain (&gt; 10mm)</option>
+                </select>
+                <small style="opacity: 0.6; display: block; margin-top: 0.3rem;">
+                    Or enter custom value (mm):
+                </small>
+                <input type="number" step="0.01" id="rain_custom" 
+                       placeholder="Custom value" style="margin-top: 0.3rem;">
+            </div>
+            
+            <!-- Neige -->
+            <div class="form-group">
+                <label for="snow">❄️ Snow</label>
+                <select id="snow" name="snow" required>
+                    <option value="0" selected>🌤️ No Snow</option>
+                    <option value="1">🌨️ Light Snow (&lt; 2mm)</option>
+                    <option value="5">❄️ Moderate Snow (2-10mm)</option>
+                    <option value="15">🌨️ Heavy Snow (&gt; 10mm)</option>
+                </select>
+                <small style="opacity: 0.6; display: block; margin-top: 0.3rem;">
+                    Or enter custom value (mm):
+                </small>
+                <input type="number" step="0.01" id="snow_custom" 
+                       placeholder="Custom value" style="margin-top: 0.3rem;">
+            </div>
+            
+            <!-- Nuages -->
+            <div class="form-group">
+                <label for="clouds">☁️ Cloud Coverage</label>
+                <select id="clouds" name="clouds" required>
+                    <option value="">Select Cloud Coverage</option>
+                    <option value="0">☀️ Clear Sky (0%)</option>
+                    <option value="25">🌤️ Few Clouds (25%)</option>
+                    <option value="50">⛅ Partly Cloudy (50%)</option>
+                    <option value="75">🌥️ Mostly Cloudy (75%)</option>
+                    <option value="100">☁️ Overcast (100%)</option>
+                </select>
+            </div>
+            
+            <!-- Météo principale -->
+            <div class="form-group">
+                <label for="weather_main">🌤️ Weather Condition</label>
+                <select id="weather_main" name="weather_main" required>
+                    <option value="">Select Weather</option>
+                    <option value="Clear">☀️ Clear - Sunny and bright</option>
+                    <option value="Clouds">☁️ Clouds - Cloudy sky</option>
+                    <option value="Rain">🌧️ Rain - Rainy conditions</option>
+                    <option value="Snow">❄️ Snow - Snowy conditions</option>
+                    <option value="Mist">🌫️ Mist - Misty/Foggy</option>
+                    <option value="Drizzle">🌦️ Drizzle - Light rain</option>
+                    <option value="Fog">🌁 Fog - Dense fog</option>
+                    <option value="Thunderstorm">⛈️ Thunderstorm - Storm</option>
+                </select>
+            </div>
+            
+            <!-- Description météo -->
+            <div class="form-group">
+                <label for="weather_desc">📝 Weather Details</label>
+                <select id="weather_desc" name="weather_desc" required>
+                    <option value="">Select Details</option>
+                    <optgroup label="☀️ Clear Weather">
+                        <option value="sky is clear">Sky is clear</option>
+                    </optgroup>
+                    <optgroup label="☁️ Cloudy Conditions">
+                        <option value="few clouds">Few clouds</option>
+                        <option value="scattered clouds">Scattered clouds</option>
+                        <option value="broken clouds">Broken clouds</option>
+                        <option value="overcast clouds">Overcast clouds</option>
+                    </optgroup>
+                    <optgroup label="🌧️ Rainy Conditions">
+                        <option value="light rain">Light rain</option>
+                        <option value="moderate rain">Moderate rain</option>
+                        <option value="heavy intensity rain">Heavy rain</option>
+                    </optgroup>
+                    <optgroup label="❄️ Snowy Conditions">
+                        <option value="light snow">Light snow</option>
+                    </optgroup>
+                    <optgroup label="🌫️ Misty/Foggy">
+                        <option value="mist">Mist</option>
+                    </optgroup>
+                </select>
+            </div>
+            
+            <!-- Jour de la semaine -->
+            <div class="form-group">
+                <label for="day_of_week">📅 Day of Week</label>
+                <select id="day_of_week" name="day_of_week" required>
+                    <option value="">Select Day</option>
+                    <option value="0">📅 Monday (Weekday)</option>
+                    <option value="1">📅 Tuesday (Weekday)</option>
+                    <option value="2">📅 Wednesday (Weekday)</option>
+                    <option value="3">📅 Thursday (Weekday)</option>
+                    <option value="4">📅 Friday (End of week)</option>
+                    <option value="5">🎉 Saturday (Weekend)</option>
+                    <option value="6">🎉 Sunday (Weekend)</option>
+                </select>
+            </div>
+            
+            <!-- Date -->
+            <div class="form-group">
+                <label for="date">📆 Date</label>
+                <input type="date" id="date" name="date" required>
+                <small style="opacity: 0.6; display: block; margin-top: 0.3rem;">
+                    Current date auto-filled
+                </small>
+            </div>
+            
+            <!-- Heure -->
+            <div class="form-group">
+                <label for="time">⏰ Time</label>
+                <input type="time" id="time" name="time" required>
+                <small style="opacity: 0.6; display: block; margin-top: 0.3rem;">
+                    💡 Peak hours: 7-9 AM, 5-7 PM
+                </small>
+            </div>
+            
+            <!-- Modèle -->
+            <div class="form-group">
+                <label for="model">🤖 AI Model</label>
+                <select id="model" name="model" required>
+                    <option value="">Choose Model</option>
+                    <option value="GradientBoostingRegressor">⚡ Gradient Boosting (Recommended)</option>
+                    <option value="RandomForestRegressor">🌲 Random Forest (Fast)</option>
+                    <option value="LinearRegression">📈 Linear Regression (Simple)</option>
+                    <option value="LSTM">🧠 LSTM (Deep Learning)</option>
+                </select>
+            </div>
+        </div>
+        
+        <button type="submit" style="margin-top: 2rem;">🔮 Predict Traffic Volume</button>
+    </form>
+    
+    <!-- Panneau d'aide -->
+    <div style="margin-top: 2rem; padding: 1.5rem; background: rgba(0, 212, 255, 0.1); border-radius: 10px; border: 1px solid rgba(0, 212, 255, 0.3);">
+        <h3 style="color: #00d4ff; margin-bottom: 1rem;">💡 Quick Guide</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+            <div>
+                <strong style="color: #00d4ff;">🌡️ Temperature:</strong>
+                <ul style="margin: 0.5rem 0 0 1.5rem; opacity: 0.9; line-height: 1.8;">
+                    <li>Cold: 273K (0°C)</li>
+                    <li>Mild: 293K (20°C)</li>
+                    <li>Warm: 298K (25°C)</li>
+                    <li>Hot: 303K (30°C)</li>
+                </ul>
+            </div>
+            <div>
+                <strong style="color: #00d4ff;">🚦 Traffic Patterns:</strong>
+                <ul style="margin: 0.5rem 0 0 1.5rem; opacity: 0.9; line-height: 1.8;">
+                    <li>Peak: 7-9 AM, 5-7 PM</li>
+                    <li>Moderate: 10 AM-4 PM</li>
+                    <li>Low: 10 PM-6 AM</li>
+                    <li>Weekend: 30% less traffic</li>
+                </ul>
+            </div>
+            <div>
+                <strong style="color: #00d4ff;">🌧️ Weather Impact:</strong>
+                <ul style="margin: 0.5rem 0 0 1.5rem; opacity: 0.9; line-height: 1.8;">
+                    <li>Rain: +30% delays</li>
+                    <li>Snow: +50% delays</li>
+                    <li>Clear: Normal flow</li>
+                    <li>Fog: -20% speed</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Auto-remplissage intelligent
+document.addEventListener('DOMContentLoaded', function() {
+    const now = new Date();
+    
+    // Date actuelle
+    const dateInput = document.getElementById('date');
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    dateInput.value = `${year}-${month}-${day}`;
+    
+    // Heure actuelle
+    const timeInput = document.getElementById('time');
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    timeInput.value = `${hours}:${minutes}`;
+    
+    // Jour de la semaine actuel
+    const daySelect = document.getElementById('day_of_week');
+    const currentDay = now.getDay();
+    daySelect.value = currentDay === 0 ? '6' : String(currentDay - 1);
+    
+    // Température suggérée selon l'heure
+    const tempInput = document.getElementById('temperature');
+    const currentHour = now.getHours();
+    let suggestedTemp;
+    
+    if (currentHour >= 6 && currentHour < 12) {
+        suggestedTemp = 288; // Matin: 15°C
+    } else if (currentHour >= 12 && currentHour < 18) {
+        suggestedTemp = 298; // Après-midi: 25°C
+    } else if (currentHour >= 18 && currentHour < 22) {
+        suggestedTemp = 293; // Soirée: 20°C
+    } else {
+        suggestedTemp = 283; // Nuit: 10°C
+    }
+    
+    tempInput.placeholder = `Suggested: ${suggestedTemp}K`;
+    tempInput.value = suggestedTemp;
+});
+
+// Gestion valeurs custom pour pluie
+document.getElementById('rain_custom').addEventListener('input', function() {
+    if (this.value) {
+        document.getElementById('rain').value = this.value;
+    }
+});
+
+// Gestion valeurs custom pour neige
+document.getElementById('snow_custom').addEventListener('input', function() {
+    if (this.value) {
+        document.getElementById('snow').value = this.value;
+    }
+});
+
+// Convertisseur Celsius → Kelvin
+const tempInput = document.getElementById('temperature');
+tempInput.addEventListener('blur', function() {
+    const value = parseFloat(this.value);
+    // Si la valeur est probablement en Celsius (entre -50 et 50)
+    if (value >= -50 && value <= 50) {
+        const kelvinValue = (value + 273.15).toFixed(2);
+        if (confirm(`Convert ${value}°C to Kelvin (${kelvinValue}K)?`)) {
+            this.value = kelvinValue;
+        }
+    }
+});
+
+// Validation et loading state
+document.querySelector('form').addEventListener('submit', function(e) {
+    const temp = parseFloat(document.getElementById('temperature').value);
+    
+    // Vérification température réaliste
+    if (temp < 250 || temp > 320) {
+        if (!confirm('Temperature seems unusual (expected 250-320K). Continue?')) {
+            e.preventDefault();
+            return false;
+        }
+    }
+    
+    // Loading state
+    const submitBtn = this.querySelector('button[type="submit"]');
+    submitBtn.innerHTML = '⏳ Analyzing weather & traffic patterns...';
+    submitBtn.disabled = true;
+});
+
+// Forcer la visibilité des options sélectionnées
+document.querySelectorAll('select').forEach(select => {
+    select.addEventListener('change', function() {
+        // Forcer le rafraîchissement visuel
+        this.style.color = '#fff';
+        
+        // Log pour debug
+        console.log(`Selected: ${this.value} in ${this.id}`);
+    });
+});
+</script>
+{% endblock %}

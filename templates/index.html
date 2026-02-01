@@ -1,0 +1,466 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<style>
+    /* Masquer la navigation sur la page d'accueil */
+    nav {
+        display: none !important;
+    }
+
+    /* Reset du container pour plein écran */
+    .container {
+        max-width: 100%;
+        padding: 0;
+        margin: 0;
+    }
+
+    /* Container principal */
+    .home-wrapper {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        position: relative;
+    }
+
+    /* Particules animées */
+    .particles {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        pointer-events: none;
+    }
+
+    .particle {
+        position: absolute;
+        width: 2px;
+        height: 2px;
+        background: rgba(0, 212, 255, 0.5);
+        border-radius: 50%;
+        animation: float-particle 15s infinite;
+    }
+
+    @keyframes float-particle {
+        0% {
+            transform: translateY(100vh) translateX(0);
+            opacity: 0;
+        }
+        10% {
+            opacity: 1;
+        }
+        90% {
+            opacity: 1;
+        }
+        100% {
+            transform: translateY(-100vh) translateX(100px);
+            opacity: 0;
+        }
+    }
+
+    /* Carte principale */
+    .home-card {
+        background: rgba(20, 20, 20, 0.85);
+        backdrop-filter: blur(40px) saturate(180%);
+        border-radius: 30px;
+        padding: 4rem 3.5rem;
+        max-width: 650px;
+        width: 100%;
+        box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6),
+                    0 0 0 1px rgba(255, 255, 255, 0.1) inset;
+        position: relative;
+        z-index: 10;
+        animation: slideUpFade 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideUpFade {
+        from {
+            opacity: 0;
+            transform: translateY(40px) scale(0.95);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+    }
+
+    /* Header */
+    .home-header {
+        text-align: center;
+        margin-bottom: 3rem;
+    }
+
+    /* Logo */
+    .home-logo {
+        width: 100px;
+        height: 100px;
+        margin: 0 auto 2rem;
+        background: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+        border-radius: 25px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 3rem;
+        box-shadow: 0 15px 50px rgba(0, 212, 255, 0.4),
+                    0 0 0 4px rgba(0, 212, 255, 0.1);
+        animation: pulse-glow 3s ease-in-out infinite;
+        position: relative;
+    }
+
+    .home-logo::before {
+        content: '';
+        position: absolute;
+        inset: -3px;
+        background: linear-gradient(135deg, #00d4ff, #7b2ff7);
+        border-radius: 25px;
+        z-index: -1;
+        opacity: 0;
+        animation: pulse-ring 3s ease-in-out infinite;
+    }
+
+    @keyframes pulse-glow {
+        0%, 100% {
+            transform: scale(1);
+            box-shadow: 0 15px 50px rgba(0, 212, 255, 0.4),
+                        0 0 0 4px rgba(0, 212, 255, 0.1);
+        }
+        50% {
+            transform: scale(1.05);
+            box-shadow: 0 20px 60px rgba(0, 212, 255, 0.6),
+                        0 0 0 6px rgba(0, 212, 255, 0.2);
+        }
+    }
+
+    @keyframes pulse-ring {
+        0% {
+            opacity: 0;
+            transform: scale(1);
+        }
+        50% {
+            opacity: 0.5;
+            transform: scale(1.2);
+        }
+        100% {
+            opacity: 0;
+            transform: scale(1.4);
+        }
+    }
+
+    /* Titres */
+    .home-title {
+        font-size: 2.5rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #00d4ff 0%, #fff 50%, #7b2ff7 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 1rem;
+        line-height: 1.2;
+        letter-spacing: -0.5px;
+    }
+
+    .home-subtitle {
+        font-size: 1.25rem;
+        color: rgba(255, 255, 255, 0.9);
+        font-weight: 500;
+        margin-bottom: 1.5rem;
+        letter-spacing: 0.5px;
+    }
+
+    .home-description {
+        font-size: 1rem;
+        line-height: 1.7;
+        color: rgba(255, 255, 255, 0.7);
+        margin-bottom: 3rem;
+        max-width: 500px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    /* Bouton principal */
+    .home-btn {
+        width: 100%;
+        padding: 1.2rem 2rem;
+        background: linear-gradient(135deg, #00d4ff 0%, #7b2ff7 100%);
+        border: none;
+        border-radius: 50px;
+        color: #fff;
+        font-size: 1.1rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        text-decoration: none;
+        display: block;
+        text-align: center;
+        box-shadow: 0 10px 40px rgba(0, 212, 255, 0.4);
+        position: relative;
+        overflow: hidden;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+    }
+
+    .home-btn::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        transition: left 0.6s;
+    }
+
+    .home-btn:hover::before {
+        left: 100%;
+    }
+
+    .home-btn:hover {
+        transform: translateY(-3px) scale(1.02);
+        box-shadow: 0 20px 60px rgba(0, 212, 255, 0.6);
+    }
+
+    .home-btn:active {
+        transform: translateY(-1px) scale(0.98);
+    }
+
+    /* Barre de statistiques */
+    .stats-bar {
+        display: flex;
+        justify-content: space-around;
+        margin-top: 2.5rem;
+        padding: 1.5rem;
+        background: rgba(0, 212, 255, 0.05);
+        border-radius: 15px;
+        border: 1px solid rgba(0, 212, 255, 0.2);
+    }
+
+    .stat-item {
+        text-align: center;
+    }
+
+    .stat-number {
+        font-size: 1.8rem;
+        font-weight: bold;
+        background: linear-gradient(135deg, #00d4ff, #7b2ff7);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        display: block;
+        margin-bottom: 0.3rem;
+    }
+
+    .stat-label {
+        font-size: 0.75rem;
+        color: rgba(255, 255, 255, 0.6);
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    /* Grille des fonctionnalités */
+    .features-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem;
+        margin-top: 3rem;
+        padding-top: 3rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .feature-card {
+        background: rgba(255, 255, 255, 0.03);
+        padding: 1.5rem;
+        border-radius: 15px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition: all 0.3s ease;
+        cursor: default;
+        opacity: 0;
+        animation: fadeInUp 0.6s ease-out forwards;
+    }
+
+    .feature-card:nth-child(1) { animation-delay: 0.2s; }
+    .feature-card:nth-child(2) { animation-delay: 0.3s; }
+    .feature-card:nth-child(3) { animation-delay: 0.4s; }
+    .feature-card:nth-child(4) { animation-delay: 0.5s; }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .feature-card:hover {
+        background: rgba(255, 255, 255, 0.05);
+        border-color: rgba(0, 212, 255, 0.3);
+        transform: translateY(-3px);
+    }
+
+    .feature-icon {
+        font-size: 2rem;
+        margin-bottom: 0.8rem;
+        display: block;
+    }
+
+    .feature-title {
+        font-size: 1rem;
+        font-weight: 600;
+        color: #00d4ff;
+        margin-bottom: 0.3rem;
+    }
+
+    .feature-desc {
+        font-size: 0.85rem;
+        color: rgba(255, 255, 255, 0.6);
+        line-height: 1.5;
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+        .home-card {
+            padding: 3rem 2rem;
+        }
+
+        .home-title {
+            font-size: 2rem;
+        }
+
+        .home-subtitle {
+            font-size: 1.1rem;
+        }
+
+        .features-grid {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        .stats-bar {
+            flex-direction: column;
+            gap: 1rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="home-wrapper">
+    <!-- Particules d'arrière-plan -->
+    <div class="particles" id="particles"></div>
+
+    <!-- Carte principale -->
+    <div class="home-card">
+        <div class="home-header">
+            <div class="home-logo">
+                🚦
+            </div>
+            <h1 class="home-title">Smart Traffic Prediction</h1>
+            <h2 class="home-subtitle">using Machine Learning</h2>
+            <p class="home-description">
+                Turn live road data into clear congestion forecasts. Explore multiple ML models,
+                compare accuracy, and visualize traffic flow—all in one sleek interface.
+            </p>
+        </div>
+
+        <a href="{{ url_for('login') }}" class="home-btn">
+            <span style="position: relative; z-index: 1;">Get Started</span>
+        </a>
+
+        <!-- Statistiques -->
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-number">5+</span>
+                <span class="stat-label">AI Models</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number">95%</span>
+                <span class="stat-label">Accuracy</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-number">24/7</span>
+                <span class="stat-label">Real-time</span>
+            </div>
+        </div>
+
+        <!-- Grille des fonctionnalités -->
+        <div class="features-grid">
+            <div class="feature-card">
+                <span class="feature-icon">🤖</span>
+                <div class="feature-title">Advanced AI Models</div>
+                <div class="feature-desc">
+                    Multiple ML algorithms including LSTM, CNN, and ensemble methods
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <span class="feature-icon">📊</span>
+                <div class="feature-title">Real-time Analytics</div>
+                <div class="feature-desc">
+                    Live traffic monitoring with instant predictions and alerts
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <span class="feature-icon">🗺️</span>
+                <div class="feature-title">Interactive Maps</div>
+                <div class="feature-desc">
+                    Dynamic visualization of traffic patterns across the city
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <span class="feature-icon">📈</span>
+                <div class="feature-title">Performance Insights</div>
+                <div class="feature-desc">
+                    Detailed model comparison and accuracy metrics
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Création des particules animées
+document.addEventListener('DOMContentLoaded', function() {
+    const particlesContainer = document.getElementById('particles');
+    const particleCount = 50;
+
+    for (let i = 0; i < particleCount; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'particle';
+        particle.style.left = Math.random() * 100 + '%';
+        particle.style.animationDelay = Math.random() * 15 + 's';
+        particle.style.animationDuration = (15 + Math.random() * 10) + 's';
+        particlesContainer.appendChild(particle);
+    }
+});
+
+// Effet de parallaxe 3D au mouvement de la souris
+document.addEventListener('mousemove', function(e) {
+    const card = document.querySelector('.home-card');
+    if (!card) return;
+    
+    const xAxis = (window.innerWidth / 2 - e.pageX) / 50;
+    const yAxis = (window.innerHeight / 2 - e.pageY) / 50;
+    
+    card.style.transform = `perspective(1000px) rotateY(${xAxis}deg) rotateX(${yAxis}deg)`;
+});
+
+const homeCard = document.querySelector('.home-card');
+if (homeCard) {
+    homeCard.addEventListener('mouseleave', function() {
+        this.style.transform = 'perspective(1000px) rotateY(0deg) rotateX(0deg)';
+        this.style.transition = 'transform 0.5s ease';
+    });
+
+    homeCard.addEventListener('mouseenter', function() {
+        this.style.transition = 'none';
+    });
+}
+</script>
+{% endblock %}

@@ -1,0 +1,22 @@
+
+<!-- =================================== -->
+<!-- templates/upload.html -->
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card" style="max-width: 600px;">
+    <h1>Upload Traffic Dataset</h1>
+    <p style="text-align: center; margin-bottom: 2rem; opacity: 0.9;">
+        Upload your dataset file (.csv) to preview and analyze traffic data before prediction.
+    </p>
+    
+    <form method="POST" enctype="multipart/form-data">
+        <div class="form-group">
+            <input type="file" name="file" accept=".csv" required 
+                   style="padding: 2rem; border: 2px dashed rgba(0, 212, 255, 0.5); 
+                          cursor: pointer; text-align: center;">
+        </div>
+        <button type="submit">Upload Dataset</button>
+    </form>
+</div>
+{% endblock %}

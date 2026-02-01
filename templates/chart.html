@@ -1,0 +1,614 @@
+{% extends "base.html" %}
+
+{% block extra_css %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+    .chart-container {
+        background: rgba(255, 255, 255, 0.05);
+        padding: 2rem;
+        border-radius: 15px;
+        margin: 2rem 0;
+        border: 1px solid rgba(0, 212, 255, 0.2);
+    }
+    
+    .chart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+    
+    .chart-title {
+        color: #00d4ff;
+        font-size: 1.3rem;
+        font-weight: bold;
+        margin: 0;
+    }
+    
+    .chart-subtitle {
+        opacity: 0.7;
+        font-size: 0.9rem;
+        margin-top: 0.3rem;
+    }
+    
+    .metric-selector {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+    
+    .metric-btn {
+        padding: 0.5rem 1rem;
+        background: rgba(0, 212, 255, 0.1);
+        border: 1px solid rgba(0, 212, 255, 0.3);
+        color: #00d4ff;
+        border-radius: 20px;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-size: 0.9rem;
+    }
+    
+    .metric-btn:hover {
+        background: rgba(0, 212, 255, 0.2);
+        border-color: #00d4ff;
+    }
+    
+    .metric-btn.active {
+        background: linear-gradient(135deg, #00d4ff, #7b2ff7);
+        border-color: #00d4ff;
+        color: white;
+    }
+    
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+    
+    .stat-box {
+        background: rgba(0, 212, 255, 0.1);
+        padding: 1.5rem;
+        border-radius: 10px;
+        text-align: center;
+        border: 1px solid rgba(0, 212, 255, 0.2);
+    }
+    
+    .stat-label {
+        opacity: 0.7;
+        font-size: 0.9rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .stat-value {
+        font-size: 1.8rem;
+        font-weight: bold;
+        color: #00d4ff;
+    }
+    
+    .loading-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.7);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border-radius: 15px;
+        z-index: 10;
+    }
+    
+    .spinner {
+        width: 50px;
+        height: 50px;
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        border-radius: 50%;
+        border-top-color: #00d4ff;
+        animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h1>📊 Traffic Analysis & Model Comparison</h1>
+    <p style="text-align: center; opacity: 0.8; margin-bottom: 2rem;">
+        Comprehensive visualization of model performance and traffic predictions
+    </p>
+    
+    <!-- Chart 1: Model Performance Comparison -->
+    <div class="chart-container" style="position: relative;">
+        <div class="chart-header">
+            <div>
+                <h3 class="chart-title">🤖 Model Performance Comparison</h3>
+                <p class="chart-subtitle">Compare accuracy across all trained models</p>
+            </div>
+            <div class="metric-selector">
+                <button class="metric-btn active" onclick="updatePerformanceChart('r2')">R² Score</button>
+                <button class="metric-btn" onclick="updatePerformanceChart('rmse')">RMSE</button>
+                <button class="metric-btn" onclick="updatePerformanceChart('mae')">MAE</button>
+                <button class="metric-btn" onclick="updatePerformanceChart('mse')">MSE</button>
+            </div>
+        </div>
+        <div id="loading1" class="loading-overlay" style="display: none;">
+            <div class="spinner"></div>
+        </div>
+        <canvas id="performanceChart"></canvas>
+    </div>
+    
+    <!-- Chart 2: Radar Chart - Multi-metric Comparison -->
+    <div class="chart-container" style="position: relative;">
+        <div class="chart-header">
+            <div>
+                <h3 class="chart-title">🎯 Multi-Metric Radar Analysis</h3>
+                <p class="chart-subtitle">Holistic view of model strengths and weaknesses</p>
+            </div>
+        </div>
+        <div id="loading2" class="loading-overlay" style="display: none;">
+            <div class="spinner"></div>
+        </div>
+        <canvas id="radarChart"></canvas>
+    </div>
+    
+    <!-- Chart 3: Time Series Prediction Comparison -->
+    <div class="chart-container" style="position: relative;">
+        <div class="chart-header">
+            <div>
+                <h3 class="chart-title">📈 Traffic Prediction Over Time</h3>
+                <p class="chart-subtitle">Simulated predictions vs actual traffic patterns</p>
+            </div>
+        </div>
+        <div id="loading3" class="loading-overlay" style="display: none;">
+            <div class="spinner"></div>
+        </div>
+        <canvas id="comparisonChart"></canvas>
+    </div>
+    
+    <!-- Chart 4: Error Distribution -->
+    <div class="chart-container" style="position: relative;">
+        <div class="chart-header">
+            <div>
+                <h3 class="chart-title">📉 Prediction Error Distribution</h3>
+                <p class="chart-subtitle">Analyze prediction accuracy patterns</p>
+            </div>
+        </div>
+        <div id="loading4" class="loading-overlay" style="display: none;">
+            <div class="spinner"></div>
+        </div>
+        <canvas id="errorChart"></canvas>
+    </div>
+    
+    <!-- Statistics Summary -->
+    <div class="stats-grid" id="statsGrid">
+        <div class="stat-box">
+            <div class="stat-label">Total Models</div>
+            <div class="stat-value" id="totalModels">-</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Best R² Score</div>
+            <div class="stat-value" id="bestR2">-</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Lowest RMSE</div>
+            <div class="stat-value" id="lowestRMSE">-</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">Average MAE</div>
+            <div class="stat-value" id="avgMAE">-</div>
+        </div>
+    </div>
+    
+    {% if not session.model_results %}
+    <div style="text-align: center; margin-top: 3rem; padding: 3rem; background: rgba(255, 193, 7, 0.1); border-radius: 15px; border: 2px dashed rgba(255, 193, 7, 0.5);">
+        <div style="font-size: 3rem; margin-bottom: 1rem;">⚠️</div>
+        <h3 style="color: #ffc107; margin-bottom: 1rem;">No Model Data Available</h3>
+        <p style="opacity: 0.8; margin-bottom: 2rem;">
+            Train your models first to see performance visualizations and comparisons
+        </p>
+        <a href="{{ url_for('upload') }}" class="btn" style="max-width: 300px; margin: 0 auto;">
+            📤 Upload Dataset & Train Models
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+// Global variables
+let performanceChartInstance = null;
+let radarChartInstance = null;
+let comparisonChartInstance = null;
+let errorChartInstance = null;
+let modelData = null;
+
+// Color palette for models
+const modelColors = {
+    'GradientBoostingRegressor': { bg: 'rgba(0, 212, 255, 0.6)', border: 'rgba(0, 212, 255, 1)' },
+    'RandomForestRegressor': { bg: 'rgba(123, 47, 247, 0.6)', border: 'rgba(123, 47, 247, 1)' },
+    'LinearRegression': { bg: 'rgba(255, 99, 132, 0.6)', border: 'rgba(255, 99, 132, 1)' },
+    'LSTM': { bg: 'rgba(46, 204, 113, 0.6)', border: 'rgba(46, 204, 113, 1)' },
+    'CNN': { bg: 'rgba(255, 193, 7, 0.6)', border: 'rgba(255, 193, 7, 1)' },
+    'DNN': { bg: 'rgba(156, 39, 176, 0.6)', border: 'rgba(156, 39, 176, 1)' }
+};
+
+// Load model data from session/backend
+async function loadModelData() {
+    try {
+        // Try to get data from Flask session
+        {% if session.model_results %}
+        modelData = {{ session.model_results | tojson | safe }};
+        {% else %}
+        // Fallback: Use sample data for demonstration
+        modelData = {
+            'GradientBoostingRegressor': { r2_score: 0.92, mse: 145234, mae: 312, rmse: 381 },
+            'RandomForestRegressor': { r2_score: 0.89, mse: 178456, mae: 345, rmse: 422 },
+            'LinearRegression': { r2_score: 0.75, mse: 298745, mae: 456, rmse: 546 },
+            'LSTM': { r2_score: 0.94, mse: 123456, mae: 289, rmse: 351 }
+        };
+        {% endif %}
+        
+        initializeCharts();
+        updateStatistics();
+    } catch (error) {
+        console.error('Error loading model data:', error);
+        showError('Failed to load model data');
+    }
+}
+
+// Initialize all charts
+function initializeCharts() {
+    createPerformanceChart('r2');
+    createRadarChart();
+    createComparisonChart();
+    createErrorChart();
+}
+
+// Chart 1: Performance Comparison Bar Chart
+function createPerformanceChart(metric = 'r2') {
+    const ctx = document.getElementById('performanceChart').getContext('2d');
+    
+    const labels = Object.keys(modelData);
+    const data = labels.map(model => {
+        if (metric === 'r2') return modelData[model].r2_score;
+        if (metric === 'rmse') return modelData[model].rmse;
+        if (metric === 'mae') return modelData[model].mae;
+        if (metric === 'mse') return modelData[model].mse;
+    });
+    
+    const backgroundColors = labels.map(model => modelColors[model]?.bg || 'rgba(200, 200, 200, 0.6)');
+    const borderColors = labels.map(model => modelColors[model]?.border || 'rgba(200, 200, 200, 1)');
+    
+    if (performanceChartInstance) {
+        performanceChartInstance.destroy();
+    }
+    
+    performanceChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: metric === 'r2' ? 'R² Score' : metric.toUpperCase(),
+                data: data,
+                backgroundColor: backgroundColors,
+                borderColor: borderColors,
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    labels: { color: '#fff', font: { size: 12 } }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ' + context.parsed.y.toFixed(4);
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { color: '#fff' },
+                    grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                },
+                x: {
+                    ticks: { color: '#fff' },
+                    grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                }
+            }
+        }
+    });
+}
+
+// Update performance chart with different metric
+function updatePerformanceChart(metric) {
+    // Update button states
+    document.querySelectorAll('.metric-btn').forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+    
+    // Show loading
+    document.getElementById('loading1').style.display = 'flex';
+    
+    setTimeout(() => {
+        createPerformanceChart(metric);
+        document.getElementById('loading1').style.display = 'none';
+    }, 300);
+}
+
+// Chart 2: Radar Chart for Multi-Metric Comparison
+function createRadarChart() {
+    const ctx = document.getElementById('radarChart').getContext('2d');
+    
+    const labels = Object.keys(modelData);
+    
+    // Normalize metrics to 0-100 scale for better radar visualization
+    const normalizeR2 = (val) => val * 100;
+    const normalizeRMSE = (val) => Math.max(0, 100 - (val / 10)); // Lower is better
+    const normalizeMAE = (val) => Math.max(0, 100 - (val / 10)); // Lower is better
+    
+    const datasets = labels.map(model => {
+        const color = modelColors[model]?.border || 'rgba(200, 200, 200, 1)';
+        const bgColor = modelColors[model]?.bg || 'rgba(200, 200, 200, 0.2)';
+        
+        return {
+            label: model,
+            data: [
+                normalizeR2(modelData[model].r2_score),
+                normalizeRMSE(modelData[model].rmse),
+                normalizeMAE(modelData[model].mae),
+                normalizeR2(modelData[model].r2_score * 0.95), // Stability score (simulated)
+                normalizeR2(modelData[model].r2_score * 0.98)  // Reliability score (simulated)
+            ],
+            backgroundColor: bgColor,
+            borderColor: color,
+            borderWidth: 2,
+            pointBackgroundColor: color,
+            pointBorderColor: '#fff',
+            pointHoverBackgroundColor: '#fff',
+            pointHoverBorderColor: color
+        };
+    });
+    
+    if (radarChartInstance) {
+        radarChartInstance.destroy();
+    }
+    
+    radarChartInstance = new Chart(ctx, {
+        type: 'radar',
+        data: {
+            labels: ['Accuracy (R²)', 'RMSE Performance', 'MAE Performance', 'Stability', 'Reliability'],
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    labels: { color: '#fff', font: { size: 11 } }
+                }
+            },
+            scales: {
+                r: {
+                    angleLines: { color: 'rgba(255, 255, 255, 0.1)' },
+                    grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                    pointLabels: { color: '#fff', font: { size: 11 } },
+                    ticks: { 
+                        color: '#fff',
+                        backdropColor: 'transparent',
+                        stepSize: 20
+                    },
+                    suggestedMin: 0,
+                    suggestedMax: 100
+                }
+            }
+        }
+    });
+}
+
+// Chart 3: Time Series Comparison
+function createComparisonChart() {
+    const ctx = document.getElementById('comparisonChart').getContext('2d');
+    
+    // Generate sample time series data
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    
+    // Generate realistic traffic patterns
+    const actualTraffic = months.map((_, i) => {
+        const base = 3500;
+        const seasonal = Math.sin((i / 12) * 2 * Math.PI) * 500;
+        const trend = i * 50;
+        const noise = (Math.random() - 0.5) * 200;
+        return Math.round(base + seasonal + trend + noise);
+    });
+    
+    // Generate predictions for each model
+    const modelPredictions = {};
+    Object.keys(modelData).forEach(model => {
+        const r2 = modelData[model].r2_score;
+        modelPredictions[model] = actualTraffic.map(val => {
+            const accuracy = r2;
+            const error = (1 - accuracy) * val * (Math.random() - 0.5);
+            return Math.round(val + error);
+        });
+    });
+    
+    const datasets = [
+        {
+            label: 'Actual Traffic',
+            data: actualTraffic,
+            borderColor: 'rgba(255, 255, 255, 0.9)',
+            backgroundColor: 'rgba(255, 255, 255, 0.1)',
+            borderWidth: 3,
+            borderDash: [5, 5],
+            tension: 0.4,
+            fill: false
+        }
+    ];
+    
+    // Add model predictions
+    Object.keys(modelData).forEach(model => {
+        const color = modelColors[model]?.border || 'rgba(200, 200, 200, 1)';
+        const bgColor = modelColors[model]?.bg || 'rgba(200, 200, 200, 0.1)';
+        
+        datasets.push({
+            label: model,
+            data: modelPredictions[model],
+            borderColor: color,
+            backgroundColor: bgColor,
+            borderWidth: 2,
+            tension: 0.4,
+            fill: false
+        });
+    });
+    
+    if (comparisonChartInstance) {
+        comparisonChartInstance.destroy();
+    }
+    
+    comparisonChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: months,
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            interaction: {
+                mode: 'index',
+                intersect: false
+            },
+            plugins: {
+                legend: {
+                    labels: { color: '#fff', font: { size: 11 } }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ' + context.parsed.y + ' vehicles';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { color: '#fff' },
+                    grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                    title: {
+                        display: true,
+                        text: 'Traffic Volume',
+                        color: '#00d4ff'
+                    }
+                },
+                x: {
+                    ticks: { color: '#fff' },
+                    grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                }
+            }
+        }
+    });
+}
+
+// Chart 4: Error Distribution
+function createErrorChart() {
+    const ctx = document.getElementById('errorChart').getContext('2d');
+    
+    const labels = Object.keys(modelData);
+    
+    // Create datasets for MAE and RMSE
+    const maeData = labels.map(model => modelData[model].mae);
+    const rmseData = labels.map(model => modelData[model].rmse);
+    
+    if (errorChartInstance) {
+        errorChartInstance.destroy();
+    }
+    
+    errorChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'MAE (Mean Absolute Error)',
+                    data: maeData,
+                    backgroundColor: 'rgba(255, 193, 7, 0.6)',
+                    borderColor: 'rgba(255, 193, 7, 1)',
+                    borderWidth: 2
+                },
+                {
+                    label: 'RMSE (Root Mean Square Error)',
+                    data: rmseData,
+                    backgroundColor: 'rgba(244, 67, 54, 0.6)',
+                    borderColor: 'rgba(244, 67, 54, 1)',
+                    borderWidth: 2
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    labels: { color: '#fff', font: { size: 12 } }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ' + context.parsed.y.toFixed(2);
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { color: '#fff' },
+                    grid: { color: 'rgba(255, 255, 255, 0.1)' },
+                    title: {
+                        display: true,
+                        text: 'Error Value',
+                        color: '#00d4ff'
+                    }
+                },
+                x: {
+                    ticks: { color: '#fff' },
+                    grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                }
+            }
+        }
+    });
+}
+
+// Update statistics summary
+function updateStatistics() {
+    const models = Object.keys(modelData);
+    const r2Scores = models.map(m => modelData[m].r2_score);
+    const rmseScores = models.map(m => modelData[m].rmse);
+    const maeScores = models.map(m => modelData[m].mae);
+    
+    document.getElementById('totalModels').textContent = models.length;
+    document.getElementById('bestR2').textContent = Math.max(...r2Scores).toFixed(4);
+    document.getElementById('lowestRMSE').textContent = Math.min(...rmseScores).toFixed(0);
+    document.getElementById('avgMAE').textContent = (maeScores.reduce((a, b) => a + b, 0) / maeScores.length).toFixed(0);
+}
+
+// Show error message
+function showError(message) {
+    console.error(message);
+    // You can add a notification system here
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadModelData();
+});
+</script>
+{% endblock %}
